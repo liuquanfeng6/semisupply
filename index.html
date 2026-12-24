@@ -57,10 +57,11 @@ body.preview .lockbar{display:flex}
 .lockbar code{font-family:ui-monospace,Menlo,monospace;font-weight:700;background:var(--chip);border-radius:8px;padding:4px 9px}
 .lockbar a{margin-left:auto;font-weight:700;color:var(--blue);text-decoration:none}
 .intro{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 16px;
-  margin-bottom:12px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
-.intro .chain{font-weight:700;font-size:15px}
+  margin-bottom:12px;box-shadow:var(--shadow);display:flex;flex-wrap:nowrap;gap:8px 18px;align-items:center}
+.intro .chain{font-weight:700;font-size:15px;flex:1 1 auto;min-width:0}
 .intro .chain span{color:var(--mut);font-weight:400}
-.intro .params{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.intro .params{display:flex;flex-wrap:nowrap;gap:6px;margin-left:auto;flex:none}
+@media(max-width:900px){.intro{flex-wrap:wrap}.intro .params{flex-wrap:wrap;margin-left:0}}
 .intro .params span{background:var(--chip);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600}
 .intro .params b{font-family:ui-monospace,Menlo,monospace}
 
@@ -391,10 +392,37 @@ function drawMinis(){
   var m=D.makeMini;
   h='<rect x="14" y="78" width="192" height="10" rx="5" fill="#cbd5e1"/>';
   [34,66,98,130,162,192].forEach(function(x){h+='<circle cx="'+x+'" cy="83" r="3.5" fill="#94a3b8"/>'});
-  h+='<rect x="24" y="50" width="30" height="28" rx="4" fill="#1e293b"/><rect x="33" y="59" width="12" height="10" fill="'+D.ac+'"/>';
-  h+='<rect x="90" y="42" width="42" height="36" rx="5" fill="'+D.ac+'"/><rect x="98" y="50" width="26" height="14" rx="2" fill="#ffffff" opacity=".85"/>';
-  h+='<rect x="160" y="48" width="36" height="30" rx="3" fill="#d97706"/><path d="M160 59h36M178 48v30" stroke="#92400e" stroke-width="2.5"/>';
-  h+='<path d="M58 64h26M136 60h18" stroke="'+D.ac+'" stroke-width="3"/>';
+  function gearSvg(cx,cy,r,fill){var s="";for(var a=0;a<8;a++)s+='<rect x="'+(cx-3)+'" y="'+(cy-r-4)+'" width="6" height="9" rx="2" fill="'+fill+'" transform="rotate('+(a*45)+' '+cx+' '+cy+')"/>';
+    return s+'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+fill+'"/><circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.38).toFixed(1)+'" fill="#fff"/>'}
+  function boxSvg(cx,fill,line){return '<rect x="'+(cx-19)+'" y="48" width="38" height="30" rx="3" fill="'+fill+'"/><path d="M'+(cx-19)+' 59h38M'+cx+' 48v30" stroke="'+line+'" stroke-width="2.5" fill="none"/>'}
+  function miniIcon(stage,cx){
+    if(cur==="semi"){
+      if(stage===0)return '<circle cx="'+cx+'" cy="58" r="19" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/><path d="M'+(cx-13)+' 45v26M'+cx+' 39v38M'+(cx+13)+' 45v26M'+(cx-17)+' 52h34M'+(cx-17)+' 65h34" stroke="#93c5fd" stroke-width="1.6"/>';
+      if(stage===1)return '<path d="M'+(cx-10)+' 42v-6M'+cx+' 42v-6M'+(cx+10)+' 42v-6M'+(cx-10)+' 74v6M'+cx+' 74v6M'+(cx+10)+' 74v6" stroke="#94a3b8" stroke-width="2.5"/><rect x="'+(cx-16)+'" y="42" width="32" height="32" rx="4" fill="#1e293b"/><rect x="'+(cx-7)+'" y="51" width="14" height="14" fill="'+D.ac+'"/>';
+      return '<rect x="'+(cx-21)+'" y="49" width="42" height="27" rx="3" fill="#1e293b"/><path d="M'+(cx-14)+' 49v-5M'+(cx-5)+' 49v-5M'+(cx+5)+' 49v-5M'+(cx+14)+' 49v-5M'+(cx-14)+' 76v5M'+(cx-5)+' 76v5M'+(cx+5)+' 76v5M'+(cx+14)+' 76v5" stroke="#94a3b8" stroke-width="2.5"/><circle cx="'+(cx-13)+'" cy="57" r="3" fill="#fff"/><path d="M'+(cx-4)+' 62h16" stroke="#e2e8f0" stroke-width="2.5"/>';
+    }
+    if(cur==="pharma"){
+      if(stage===0)return '<path d="M'+(cx-5)+' 38h10M'+(cx-4)+' 38v12L'+(cx-17)+' 74a4 4 0 0 0 4 4h26a4 4 0 0 0 4-4L'+(cx+4)+' 50V38" fill="#ecfeff" stroke="#0f766e" stroke-width="2.5"/><path d="M'+(cx-11)+' 63h22l6 12H'+(cx-17)+'z" fill="#14b8a6" opacity=".75"/><circle cx="'+(cx-4)+'" cy="70" r="2.4" fill="#fff"/><circle cx="'+(cx+5)+'" cy="66" r="1.8" fill="#fff"/>';
+      if(stage===1){var s='<rect x="'+(cx-21)+'" y="44" width="42" height="33" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>';[-12,0,12].forEach(function(dx){[54,68].forEach(function(y){s+='<circle cx="'+(cx+dx)+'" cy="'+y+'" r="5" fill="#fff" stroke="#0d9488" stroke-width="2"/>'})});return s}
+      return '<rect x="'+(cx-20)+'" y="47" width="40" height="31" rx="3" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.5"/><path d="M'+(cx-20)+' 56h40" stroke="#38bdf8" stroke-width="3"/><path d="M'+cx+' 59v16M'+(cx-7)+' 63l14 8M'+(cx+7)+' 63l-14 8" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round"/>';
+    }
+    if(cur==="fmcg"){
+      if(stage===0)return '<path d="M'+(cx-13)+' 48h26l5 30H'+(cx-18)+'z" fill="#fde68a" stroke="#b45309" stroke-width="2.5"/><rect x="'+(cx-14)+'" y="40" width="28" height="9" rx="2" fill="#d97706"/><circle cx="'+cx+'" cy="64" r="8" fill="#fff7ed" stroke="#b45309" stroke-width="2"/><path d="M'+(cx-5)+' 64h10" stroke="#d97706" stroke-width="2.5"/>';
+      if(stage===1)return '<rect x="'+(cx-6)+'" y="36" width="12" height="7" rx="2" fill="#92400e"/><path d="M'+(cx-5)+' 43h10l5 10v25H'+(cx-10)+'V53z" fill="#fed7aa" stroke="#c2410c" stroke-width="2.5"/><rect x="'+(cx-10)+'" y="58" width="20" height="12" fill="'+D.ac+'"/><path d="M'+(cx-5)+' 64h10" stroke="#fff" stroke-width="2.5"/>';
+      return boxSvg(cx,"#d97706","#92400e")+'<rect x="'+(cx-12)+'" y="62" width="24" height="11" rx="2" fill="#fff7ed"/><path d="M'+(cx-8)+' 67.5h16" stroke="#d97706" stroke-width="2.2"/>';
+    }
+    if(cur==="auto"){
+      if(stage===0)return gearSvg(cx,58,15,"#dc2626");
+      if(stage===1)return '<rect x="'+(cx-20)+'" y="47" width="34" height="31" rx="6" fill="#991b1b"/><circle cx="'+(cx-3)+'" cy="62" r="11" fill="#fecaca"/><circle cx="'+(cx-3)+'" cy="62" r="4.5" fill="#7f1d1d"/><rect x="'+(cx+14)+'" y="58" width="12" height="8" fill="#475569"/><circle cx="'+(cx-15)+'" cy="52" r="2.2" fill="#fff"/><circle cx="'+(cx+9)+'" cy="52" r="2.2" fill="#fff"/>';
+      return boxSvg(cx,"#b45309","#78350f")+gearSvg(cx,66,6,"#fff7ed");
+    }
+    /* ict */
+    if(stage===0)return '<rect x="'+(cx-19)+'" y="47" width="15" height="31" rx="7" fill="'+D.ac+'"/><ellipse cx="'+(cx-11.5)+'" cy="47" rx="7.5" ry="3.5" fill="#ddd6fe"/><path d="M'+(cx-15)+' 78v4M'+(cx-8)+' 78v4" stroke="#94a3b8" stroke-width="2.5"/><path d="M'+(cx-1)+' 62h5M'+(cx+20)+' 62h4" stroke="#94a3b8" stroke-width="2.5"/><rect x="'+(cx+4)+'" y="55" width="16" height="14" rx="7" fill="#d97706"/><path d="M'+(cx+9)+' 55v14M'+(cx+15)+' 55v14" stroke="#92400e" stroke-width="2.5"/>';
+    if(stage===1)return '<rect x="'+(cx-13)+'" y="37" width="26" height="41" rx="6" fill="#1e293b"/><rect x="'+(cx-10)+'" y="42" width="20" height="28" rx="2" fill="#c4b5fd"/><circle cx="'+cx+'" cy="74" r="2.4" fill="#fff"/><path d="M'+(cx-6)+' 56l5-6 4 4 3-3 4 5z" fill="'+D.ac+'"/>';
+    return boxSvg(cx,"#d97706","#92400e")+'<rect x="'+(cx-5)+'" y="61" width="10" height="14" rx="2" fill="#fff7ed"/>';
+  }
+  h+=miniIcon(0,39)+miniIcon(1,111)+miniIcon(2,178);
+  h+='<path d="M63 62h20M137 62h15" stroke="'+D.ac+'" stroke-width="3"/>';
   h+='<text x="24" y="30" font-size="11" fill="#64748a">'+m[0]+'</text><text x="98" y="30" font-size="11" fill="#64748a">'+m[1]+'</text><text x="158" y="30" font-size="11" fill="#64748a">'+m[2]+'</text>';
   $("miniMake").innerHTML=h;
   r=seeded(D.seed+2);h="";
@@ -607,22 +635,133 @@ function drawToken(x,y,seg,t){
     ctx.beginPath();ctx.roundRect(-11,-14,22,28,3);ctx.fill();ctx.stroke();
     ctx.shadowBlur=0;ctx.strokeStyle="#f59e0b";ctx.lineWidth=2;
     [-6,0,6].forEach(function(dy){ctx.beginPath();ctx.moveTo(-6,dy);ctx.lineTo(6,dy);ctx.stroke()});
-  }else if(seg===2){
-    ctx.fillStyle="#1e293b";ctx.beginPath();ctx.roundRect(-13,-13,26,26,4);ctx.fill();
-    ctx.shadowBlur=0;ctx.fillStyle=D.ac;ctx.fillRect(-6,-6,12,12);
-    ctx.strokeStyle="#94a3b8";ctx.lineWidth=2;
-    [-8,0,8].forEach(function(d){
-      ctx.beginPath();ctx.moveTo(d,-13);ctx.lineTo(d,-18);ctx.moveTo(d,13);ctx.lineTo(d,18);
-      ctx.moveTo(-13,d);ctx.lineTo(-18,d);ctx.moveTo(13,d);ctx.lineTo(18,d);ctx.stroke();});
-  }else if(seg===3){
-    ctx.fillStyle=D.ac;ctx.beginPath();ctx.roundRect(-16,-12,32,24,5);ctx.fill();
-    ctx.shadowBlur=0;ctx.fillStyle="#ffffff";ctx.globalAlpha=.88;
-    ctx.beginPath();ctx.roundRect(-11,-7,22,11,2);ctx.fill();ctx.globalAlpha=1;
-    ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(0,8,2.4,0,7);ctx.fill();
-  }else{
-    ctx.fillStyle="#d97706";ctx.beginPath();ctx.roundRect(-16,-13,32,26,3);ctx.fill();
-    ctx.shadowBlur=0;ctx.strokeStyle="#92400e";ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.moveTo(-16,-3);ctx.lineTo(16,-3);ctx.moveTo(0,-13);ctx.lineTo(0,13);ctx.stroke();
+  }else if(seg>=2){
+    /* seg2 原料/零部件 → seg3 成品/总成 → seg4 箱，按行业区分 */
+    var st=seg-2;
+    function chipIcon(s){
+      ctx.strokeStyle="#94a3b8";ctx.lineWidth=2;
+      [-8,0,8].forEach(function(d){
+        ctx.beginPath();ctx.moveTo(d,-13*s);ctx.lineTo(d,-18*s);ctx.moveTo(d,13*s);ctx.lineTo(d,18*s);
+        ctx.moveTo(-13*s,d);ctx.lineTo(-18*s,d);ctx.moveTo(13*s,d);ctx.lineTo(18*s,d);ctx.stroke();});
+      ctx.fillStyle="#1e293b";ctx.beginPath();ctx.roundRect(-13*s,-13*s,26*s,26*s,4);ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle=D.ac;ctx.fillRect(-6*s,-6*s,12*s,12*s);
+    }
+    function boxIcon(fill,line){
+      ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(-17,-14,34,28,3);ctx.fill();
+      ctx.shadowBlur=0;ctx.strokeStyle=line;ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(-17,-4);ctx.lineTo(17,-4);ctx.moveTo(0,-14);ctx.lineTo(0,14);ctx.stroke();
+    }
+    function gearIcon(r,fill){
+      ctx.fillStyle=fill;
+      for(var a=0;a<8;a++){ctx.save();ctx.rotate(a*Math.PI/4);ctx.beginPath();ctx.roundRect(-3,-r-5,6,9,2);ctx.fill();ctx.restore();}
+      ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+      ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,r*0.38,0,7);ctx.fill();
+    }
+    if(cur==="semi"){
+      if(st===0){ /* 晶圆圆片 */
+        ctx.fillStyle="#dbeafe";ctx.strokeStyle="#2563eb";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();ctx.stroke();
+        ctx.shadowBlur=0;ctx.strokeStyle="#93c5fd";ctx.lineWidth=1.6;
+        ctx.beginPath();
+        [-10,0,10].forEach(function(d){ctx.moveTo(d,-13);ctx.lineTo(d,13);ctx.moveTo(-13,d);ctx.lineTo(13,d)});
+        ctx.stroke();
+      }else if(st===1){chipIcon(1)} /* 芯片 */
+      else{ /* 封装 */
+        ctx.strokeStyle="#94a3b8";ctx.lineWidth=2.5;
+        [-12,-4,4,12].forEach(function(d){
+          ctx.beginPath();ctx.moveTo(d,-12);ctx.lineTo(d,-17);ctx.moveTo(d,12);ctx.lineTo(d,17);ctx.stroke();});
+        ctx.fillStyle="#1e293b";ctx.beginPath();ctx.roundRect(-18,-12,36,24,3);ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-11,-5,2.6,0,7);ctx.fill();
+        ctx.strokeStyle="#e2e8f0";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(-4,3);ctx.lineTo(12,3);ctx.stroke();
+      }
+    }else if(cur==="pharma"){
+      if(st===0){ /* 原料药烧瓶 */
+        ctx.fillStyle="#ecfeff";ctx.strokeStyle="#0f766e";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(-5,-16);ctx.lineTo(5,-16);ctx.lineTo(4,-5);ctx.lineTo(15,13);
+        ctx.quadraticCurveTo(16,16,12,16);ctx.lineTo(-12,16);ctx.quadraticCurveTo(-16,16,-15,13);
+        ctx.lineTo(-4,-5);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.shadowBlur=0;ctx.fillStyle="rgba(20,184,166,.75)";
+        ctx.beginPath();ctx.moveTo(-9,5);ctx.lineTo(9,5);ctx.lineTo(14,15);ctx.lineTo(-14,15);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#fff";
+        ctx.beginPath();ctx.arc(-4,11,2.2,0,7);ctx.arc(4,8,1.7,0,7);ctx.fill();
+      }else if(st===1){ /* 药片泡罩 */
+        ctx.fillStyle="#e2e8f0";ctx.strokeStyle="#94a3b8";ctx.lineWidth=2;
+        ctx.beginPath();ctx.roundRect(-18,-14,36,28,6);ctx.fill();ctx.stroke();
+        ctx.shadowBlur=0;
+        [-11,0,11].forEach(function(dx){[-7,7].forEach(function(dy){
+          ctx.fillStyle="#fff";ctx.strokeStyle="#0d9488";ctx.lineWidth=2;
+          ctx.beginPath();ctx.arc(dx,dy,4.6,0,7);ctx.fill();ctx.stroke();})});
+      }else{ /* 冷链箱带雪花 */
+        ctx.fillStyle="#f0f9ff";ctx.strokeStyle="#0284c7";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.roundRect(-17,-14,34,28,3);ctx.fill();ctx.stroke();
+        ctx.shadowBlur=0;ctx.strokeStyle="#38bdf8";ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(-17,-6);ctx.lineTo(17,-6);ctx.stroke();
+        ctx.strokeStyle="#0284c7";ctx.lineWidth=2.4;ctx.lineCap="round";
+        ctx.beginPath();
+        ctx.moveTo(0,-2);ctx.lineTo(0,12);ctx.moveTo(-6,1.5);ctx.lineTo(6,8.5);ctx.moveTo(6,1.5);ctx.lineTo(-6,8.5);
+        ctx.stroke();
+      }
+    }else if(cur==="fmcg"){
+      if(st===0){ /* 原料袋 */
+        ctx.fillStyle="#fde68a";ctx.strokeStyle="#b45309";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(-11,-8);ctx.lineTo(11,-8);ctx.lineTo(15,15);ctx.lineTo(-15,15);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.fillStyle="#d97706";ctx.beginPath();ctx.roundRect(-12,-16,24,9,2);ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle="#fff7ed";ctx.strokeStyle="#b45309";ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(0,5,7,0,7);ctx.fill();ctx.stroke();
+        ctx.strokeStyle="#d97706";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(-4,5);ctx.lineTo(4,5);ctx.stroke();
+      }else if(st===1){ /* 饮料瓶 */
+        ctx.fillStyle="#92400e";ctx.beginPath();ctx.roundRect(-5,-18,10,7,2);ctx.fill();
+        ctx.fillStyle="#fed7aa";ctx.strokeStyle="#c2410c";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(-4,-11);ctx.lineTo(4,-11);ctx.lineTo(9,-2);ctx.lineTo(9,16);
+        ctx.lineTo(-9,16);ctx.lineTo(-9,-2);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.shadowBlur=0;ctx.fillStyle=D.ac;ctx.fillRect(-9,3,18,9);
+        ctx.strokeStyle="#fff";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(-5,7.5);ctx.lineTo(5,7.5);ctx.stroke();
+      }else{ /* 整箱 */
+        boxIcon("#d97706","#92400e");
+        ctx.fillStyle="#fff7ed";ctx.beginPath();ctx.roundRect(-11,1,22,10,2);ctx.fill();
+        ctx.strokeStyle="#d97706";ctx.lineWidth=2.2;
+        ctx.beginPath();ctx.moveTo(-7,6);ctx.lineTo(7,6);ctx.stroke();
+      }
+    }else if(cur==="auto"){
+      if(st===0){gearIcon(13,"#dc2626")} /* 齿轮零部件 */
+      else if(st===1){ /* 总成 */
+        ctx.fillStyle="#991b1b";ctx.beginPath();ctx.roundRect(-18,-14,30,28,6);ctx.fill();
+        ctx.fillStyle="#475569";ctx.fillRect(12,-4,9,8);
+        ctx.shadowBlur=0;ctx.fillStyle="#fecaca";
+        ctx.beginPath();ctx.arc(-3,0,10,0,7);ctx.fill();
+        ctx.fillStyle="#7f1d1d";ctx.beginPath();ctx.arc(-3,0,4,0,7);ctx.fill();
+        ctx.fillStyle="#fff";
+        ctx.beginPath();ctx.arc(-13,-9,2,0,7);ctx.arc(7,-9,2,0,7);ctx.fill();
+      }else{ /* 备件箱 */
+        boxIcon("#b45309","#78350f");
+        ctx.save();ctx.translate(0,5);gearIcon(5.5,"#fff7ed");ctx.restore();
+      }
+    }else{ /* ict */
+      if(st===0){ /* 元器件：电容+电阻 */
+        ctx.fillStyle=D.ac;ctx.beginPath();ctx.roundRect(-17,-13,13,27,6);ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle="#ddd6fe";
+        ctx.beginPath();ctx.ellipse(-10.5,-13,6.5,3,0,0,7);ctx.fill();
+        ctx.strokeStyle="#94a3b8";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(-14,14);ctx.lineTo(-14,18);ctx.moveTo(-7,14);ctx.lineTo(-7,18);
+        ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.moveTo(18,0);ctx.lineTo(21,0);ctx.stroke();
+        ctx.fillStyle="#d97706";ctx.beginPath();ctx.roundRect(2,-7,16,14,7);ctx.fill();
+        ctx.strokeStyle="#92400e";ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(7,-7);ctx.lineTo(7,7);ctx.moveTo(13,-7);ctx.lineTo(13,7);ctx.stroke();
+      }else if(st===1){ /* 整机手机 */
+        ctx.fillStyle="#1e293b";ctx.beginPath();ctx.roundRect(-11,-18,22,36,6);ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle="#c4b5fd";
+        ctx.beginPath();ctx.roundRect(-8,-14,16,24,2);ctx.fill();
+        ctx.fillStyle=D.ac;
+        ctx.beginPath();ctx.moveTo(-6,4);ctx.lineTo(-1,-3);ctx.lineTo(3,1);ctx.lineTo(6,-2);ctx.lineTo(8,4);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,14,2.2,0,7);ctx.fill();
+      }else{ /* 成品箱 */
+        boxIcon("#d97706","#92400e");
+        ctx.fillStyle="#fff7ed";ctx.beginPath();ctx.roundRect(-4.5,0,9,12,2);ctx.fill();
+      }
+    }
   }
   ctx.restore();
 }
