@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>供应链全流程 · 半导体版</title>
+<style>
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --panel2:#f6f8fa; --ink:#16202b; --mut:#64748a;
+  --line:#d7dee7; --blue:#2563eb; --amber:#d97706; --violet:#7c3aed; --teal:#0d9488;
+  --good:#15803d; --bad:#dc2626; --chip:#e8eef6; --stage:#e3eaf2;
+  --shadow:0 10px 30px rgba(20,40,70,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0b1119;--panel:#121c28;--panel2:#0f1722;--ink:#e6eef7;--mut:#93a5ba;--line:#243449;
+  --chip:#1a2839;--stage:#0e1622;--shadow:0 10px 30px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font:inherit;cursor:pointer;min-height:40px}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 16px 40px}
+
+/* ---------- industry switcher ---------- */
+.indbar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+.ind{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;
+  padding:12px 14px;color:var(--ink);box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+.ind:hover{border-color:var(--mut)}
+.ind.on{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
+.ind .nm{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.ind .nm i{width:11px;height:11px;border-radius:3px;background:var(--ac);flex:none}
+.ind .ds{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.45;display:block}
+.ind .bd{display:inline-block;margin-top:7px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;
+  background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+/* ---------- resume links / locked view ---------- */
+body.locked .indbar,body.locked .resumelinks{display:none}
+.resumelinks{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  margin-bottom:12px;box-shadow:var(--shadow)}
+.resumelinks h2{margin:0;font-size:16px}
+.resumelinks .hint{margin:4px 0 10px;font-size:13px;color:var(--mut);line-height:1.6}
+.rl-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:9px 2px;border-top:1px dashed var(--line)}
+.rl-row .who{font-weight:800;min-width:118px}
+.rl-row .who i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ac);margin-right:7px}
+.rl-row .who small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin:2px 0 0 17px}
+.rl-row code{font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:700;background:var(--chip);
+  border-radius:8px;padding:5px 10px}
+.rl-row a{margin-left:auto;font-size:13px;font-weight:700;color:var(--ac);text-decoration:none;
+  border:1.5px solid var(--ac);border-radius:999px;padding:7px 14px;min-height:36px;display:inline-flex;align-items:center}
+.rl-row a:hover{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.lockbar{display:none;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--panel);
+  border:1.5px dashed var(--mut);border-radius:14px;padding:11px 16px;margin-bottom:12px;font-size:13.5px}
+body.preview .lockbar{display:flex}
+.lockbar code{font-family:ui-monospace,Menlo,monospace;font-weight:700;background:var(--chip);border-radius:8px;padding:4px 9px}
+.lockbar a{margin-left:auto;font-weight:700;color:var(--blue);text-decoration:none}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 16px;
+  margin-bottom:12px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.intro .chain{font-weight:700;font-size:15px}
+.intro .chain span{color:var(--mut);font-weight:400}
+.intro .params{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.intro .params span{background:var(--chip);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600}
+.intro .params b{font-family:ui-monospace,Menlo,monospace}
+
+/* ---------- flow status bar (visual only) ---------- */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.flowline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700;font-size:15px}
+.flowline .node{padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.flowline .arr{color:var(--mut)}
+.flowline .node b{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-right:5px}
+.n1 b{color:var(--blue)}.n2 b{color:var(--amber)}.n3 b{color:var(--violet)}.n4 b{color:var(--teal)}
+.live{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--mut)}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none;animation:blink 1.6s ease-in-out infinite}
+.live b{color:var(--ink)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.kpi .lab{font-size:12px;color:var(--mut);letter-spacing:.04em}
+.kpi .val{font-family:ui-monospace,Menlo,monospace;font-size:clamp(20px,2.6vw,30px);font-weight:700;line-height:1.15;white-space:nowrap}
+.kpi .sub{font-size:12px;color:var(--mut);line-height:1.45}
+.kpi .val small{font-size:13px;color:var(--mut)}
+
+/* ---------- stage ---------- */
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:18px;
+  padding:22px 18px 18px;overflow:hidden;box-shadow:var(--shadow)}
+.stage::before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:44px 44px;opacity:.35}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.stations{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:34px}
+.station{cursor:pointer;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 12px;
+  text-align:left;color:var(--ink);transition:border-color .25s,box-shadow .25s;width:100%}
+.station:hover{border-color:var(--c)}
+.station .head{display:flex;justify-content:space-between;align-items:baseline}
+.station .num{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--c);font-weight:700}
+.station h2{margin:2px 0 0;font-size:20px}
+.station .en{font-size:11px;color:var(--mut);letter-spacing:.12em;text-transform:uppercase}
+.station .proj{font-size:12.5px;color:var(--mut);margin-top:3px;min-height:36px;line-height:1.45}
+.mini{height:118px;margin:10px 0 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mini svg{width:100%;height:100%}
+.invlab{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.invlab b{color:var(--ink);font-family:ui-monospace,Menlo,monospace}
+.invbar{height:8px;border-radius:99px;background:var(--chip);margin:5px 0 8px;overflow:hidden}
+.invbar i{display:block;height:100%;border-radius:99px;background:var(--c);transition:width .6s}
+.status{font-size:13px;min-height:20px;line-height:1.5}
+.status b{font-family:ui-monospace,Menlo,monospace}
+.more{font-size:12.5px;font-weight:700;color:var(--c);margin-top:6px}
+.pulse{animation:pulse .7s ease}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
+.legend{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;font-size:12.5px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+/* ---------- project nav ---------- */
+.pnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px}
+.pnav .t{font-weight:800;font-size:17px;margin-right:6px}
+.pnav button{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:999px;padding:8px 16px;font-weight:700}
+.pnav button:hover{border-color:var(--c);color:var(--c)}
+
+/* ---------- full project sections ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.project{margin-top:14px;scroll-margin-top:14px;border-top:4px solid var(--c)}
+.phead{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-start;justify-content:space-between;
+  padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.phead .num{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--c);font-weight:700;letter-spacing:.06em}
+.phead h2{margin:2px 0 4px;font-size:26px}
+.phead .desc{color:var(--mut);font-size:14px;line-height:1.55;max-width:560px}
+.result{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.result .big{font-family:ui-monospace,Menlo,monospace;font-size:42px;font-weight:800;color:var(--c);line-height:1}
+.result .what{font-size:13.5px;color:var(--mut);max-width:380px;line-height:1.6}
+.pbody{display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
+.chartbox{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;align-self:start}
+.chartbox .cap{font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.6}
+.chartbox svg{width:100%;height:auto;display:block}
+.seclab{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--mut);margin:0 0 4px}
+.steps{display:flex;flex-direction:column}
+.step{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.step:last-of-type{border-bottom:0}
+.step .no{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-top:2px}
+.step b{font-size:15px}
+.step p{margin:2px 0 0;font-size:13.5px;color:var(--mut);line-height:1.6}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tools span{background:var(--chip);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.data{margin-top:18px}
+.datagrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;margin-top:6px}
+.drow{display:flex;justify-content:space-between;gap:14px;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:13.5px}
+.drow .k{color:var(--mut);flex:none}
+.drow .v{font-weight:700;text-align:right;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.foot{margin-top:18px;font-size:12.5px;color:var(--mut);line-height:1.7}
+
+@media (max-width:900px){
+  .indbar{grid-template-columns:repeat(2,1fr)}
+  .ind:last-child{grid-column:span 2}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .stations{grid-template-columns:1fr;gap:44px;margin-left:48px}
+  .pbody{grid-template-columns:1fr}
+  .datagrid{grid-template-columns:1fr}
+  .mini{height:104px}
+  .intro .params{margin-left:0}
+  .station .proj{min-height:0}
+  .card{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .pulse,.live i{animation:none}
+  .invbar i{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px"><span style="font-weight:700">半导体版</span><a href="bi.html" style="margin-left:auto;font-weight:700;color:var(--blue);text-decoration:none">BI 数字看板 →</a></div>
+
+  <div class="intro">
+    <div class="chain" id="introChain"></div>
+    <div class="params" id="introParams"></div>
+  </div>
+
+  <div class="bar">
+    <div class="flowline" aria-label="全流程">
+      <span class="node n1"><b>01</b>计划</span><span class="arr">→</span>
+      <span class="node n2"><b>02</b>采购</span><span class="arr">→</span>
+      <span class="node n3"><b>03</b>生产</span><span class="arr">→</span>
+      <span class="node n4"><b>04</b>物流</span>
+    </div>
+    <span class="live"><i></i>物料流运行中 · <b id="liveInd"></b></span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lab">项目一 · 预测 WAPE</div><div class="val" id="kWape">—</div><div class="sub" id="kWapeSub"></div></div>
+    <div class="kpi"><div class="lab">项目一 · A类安全库存</div><div class="val" id="kSs">—</div><div class="sub" id="kSsSub"></div></div>
+    <div class="kpi"><div class="lab">项目二 · 比价可省</div><div class="val" id="kSaving">—</div><div class="sub" id="kSavingSub"></div></div>
+    <div class="kpi"><div class="lab">项目二 · 风险预警</div><div class="val" id="kAlert">—</div><div class="sub" id="kAlertSub"></div></div>
+    <div class="kpi"><div class="lab">项目三 · 拣货行程降</div><div class="val" id="kPick">—</div><div class="sub" id="kPickSub"></div></div>
+    <div class="kpi"><div class="lab">项目三 · A近区承接出货</div><div class="val" id="kAzone">—</div><div class="sub" id="kAzoneSub"></div></div>
+  </div>
+
+  <section class="stage" id="stage" aria-label="供应链全流程物料流动">
+    <canvas id="fx"></canvas>
+    <div class="stations">
+      <div role="button" tabindex="0" class="station" data-sec="sec0" style="--c:var(--blue)" aria-label="查看项目一计划完整内容">
+        <div class="head"><div><div class="num">01 · 项目一</div><h2>计划</h2></div><span class="en">Planning</span></div>
+        <div class="proj" id="proj0"></div>
+        <div class="mini"><svg viewBox="0 0 220 118" aria-hidden="true" id="miniPlan"></svg></div>
+        <div class="invlab"><span id="mLab0"></span><b id="mNum0">—</b></div>
+        <div class="invbar"><i id="mBar0"></i></div>
+        <div class="status" id="st0">—</div>
+        <div class="more">查看完整项目 ↓</div></div>
+
+      <div role="button" tabindex="0" class="station" data-sec="sec1" style="--c:var(--amber)" aria-label="查看项目二采购完整内容">
+        <div class="head"><div><div class="num">02 · 项目二</div><h2>采购</h2></div><span class="en">Sourcing</span></div>
+        <div class="proj" id="proj1"></div>
+        <div class="mini"><svg viewBox="0 0 220 118" aria-hidden="true" id="miniSup"></svg></div>
+        <div class="invlab"><span id="mLab1"></span><b id="mNum1">—</b></div>
+        <div class="invbar"><i id="mBar1"></i></div>
+        <div class="status" id="st1">—</div>
+        <div class="more">查看完整项目 ↓</div></div>
+
+      <div role="button" tabindex="0" class="station" data-sec="sec2" style="--c:var(--violet)" aria-label="查看生产衔接环节完整内容">
+        <div class="head"><div><div class="num">03 · 衔接环节</div><h2>生产</h2></div><span class="en">Production</span></div>
+        <div class="proj" id="proj2"></div>
+        <div class="mini"><svg viewBox="0 0 220 118" aria-hidden="true" id="miniMake"></svg></div>
+        <div class="invlab"><span id="mLab2"></span><b id="mNum2">—</b></div>
+        <div class="invbar"><i id="mBar2"></i></div>
+        <div class="status" id="st2">—</div>
+        <div class="more">查看衔接环节 ↓</div></div>
+
+      <div role="button" tabindex="0" class="station" data-sec="sec3" style="--c:var(--teal)" aria-label="查看项目三物流完整内容">
+        <div class="head"><div><div class="num">04 · 项目三</div><h2>物流</h2></div><span class="en">Logistics</span></div>
+        <div class="proj" id="proj3"></div>
+        <div class="mini"><svg viewBox="0 0 220 118" aria-hidden="true" id="miniWh"></svg></div>
+        <div class="invlab"><span id="mLab3"></span><b id="mNum3">—</b></div>
+        <div class="invbar"><i id="mBar3"></i></div>
+        <div class="status" id="st3">—</div>
+        <div class="more">查看完整项目 ↓</div></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <nav class="pnav" aria-label="项目目录">
+    <span class="t">三个项目，一条链</span>
+    <button data-sec="sec0" style="--c:var(--blue)">项目一 · 计划</button>
+    <button data-sec="sec1" style="--c:var(--amber)">项目二 · 采购</button>
+    <button data-sec="sec2" style="--c:var(--violet)">衔接 · 生产</button>
+    <button data-sec="sec3" style="--c:var(--teal)">项目三 · 物流</button>
+  </nav>
+
+  <section class="card project" id="sec0" style="--c:var(--blue)">
+    <div class="phead">
+      <div><div class="num">01 · 项目一 · PLANNING</div><h2>需求计划与库存优化</h2>
+      <div class="desc" id="pdesc0"></div></div>
+      <div class="result"><span class="big" id="res0">—</span><span class="what" id="resWhat0"></span></div>
+    </div>
+    <div class="pbody">
+      <div class="chartbox"><svg id="chPlan" viewBox="0 0 560 300"></svg><div class="cap" id="cap0"></div></div>
+      <div><p class="seclab">过程</p><div class="steps" id="steps0"></div><div class="tools" id="tools0"></div></div>
+    </div>
+    <div class="data"><p class="seclab">成果数据</p><div class="datagrid" id="data0"></div></div>
+  </section>
+
+  <section class="card project" id="sec1" style="--c:var(--amber)">
+    <div class="phead">
+      <div><div class="num">02 · 项目二 · SOURCING</div><h2>供应商分级与比价</h2>
+      <div class="desc" id="pdesc1"></div></div>
+      <div class="result"><span class="big" id="res1">—</span><span class="what" id="resWhat1"></span></div>
+    </div>
+    <div class="pbody">
+      <div class="chartbox"><svg id="chBuy" viewBox="0 0 560 300"></svg><div class="cap" id="cap1"></div></div>
+      <div><p class="seclab">过程</p><div class="steps" id="steps1"></div><div class="tools" id="tools1"></div></div>
+    </div>
+    <div class="data"><p class="seclab">成果数据</p><div class="datagrid" id="data1"></div></div>
+  </section>
+
+  <section class="card project" id="sec2" style="--c:var(--violet)">
+    <div class="phead">
+      <div><div class="num">03 · 衔接环节 · PRODUCTION</div><h2>生产衔接：BOM / MRP</h2>
+      <div class="desc" id="pdesc2"></div></div>
+      <div class="result"><span class="big" id="res2">—</span><span class="what" id="resWhat2"></span></div>
+    </div>
+    <div class="pbody">
+      <div class="chartbox"><svg id="chMake" viewBox="0 0 560 300"></svg><div class="cap" id="cap2"></div></div>
+      <div><p class="seclab">过程</p><div class="steps" id="steps2"></div><div class="tools" id="tools2"></div></div>
+    </div>
+    <div class="data"><p class="seclab">链路数据</p><div class="datagrid" id="data2"></div></div>
+  </section>
+
+  <section class="card project" id="sec3" style="--c:var(--teal)">
+    <div class="phead">
+      <div><div class="num">04 · 项目三 · LOGISTICS</div><h2>仓储库位与拣货优化</h2>
+      <div class="desc" id="pdesc3"></div></div>
+      <div class="result"><span class="big" id="res3">—</span><span class="what" id="resWhat3"></span></div>
+    </div>
+    <div class="pbody">
+      <div class="chartbox"><svg id="chShip" viewBox="0 0 560 300"></svg><div class="cap" id="cap3"></div></div>
+      <div><p class="seclab">过程</p><div class="steps" id="steps3"></div><div class="tools" id="tools3"></div></div>
+    </div>
+    <div class="data"><p class="seclab">成果数据</p><div class="datagrid" id="data3"></div></div>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function seeded(s){return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+function fmt(n){return Math.round(n).toLocaleString("zh-CN")}
+function pct(part,whole){return (part/whole*100).toFixed(1)+"%"}
+
+var IND={
+semi:{name:"半导体",desc:"长交期 · 高单价 · 高服务水平",badge:"模拟 · 行业参数校准",ac:"#2563eb",seed:20261231,
+ chain:"硅片 / 光刻材料 / 电子特气 → 晶圆制造 → 封测 → 客户交付",
+ sku:1800,a:609,b:537,c:654,wape0:68.41,wape1:55.67,model:"SMA-4",ss:"76,123",z:2.05,leadW:16,
+ grade:{优选:0,合格:39,观察:21},spend:"$203.8M",obsShare:33.5,save:7.0,saveAmt:"$14,263,177",alerts:21,
+ pick0:32.01,pick1:17.16,pick:46.4,wave:28.3,aZone:380,aShare:65.5,turn:7.2,zero:"10.5%",
+ cats:["硅片","光刻材料","电子特气","靶材","封测材料","设备与备件"],
+ unit:"片",base:60,vol:26,svc0:.93,flow:["需求信号","采购订单 PO","晶圆 / 材料","芯片","封装成品 → 客户"],
+ proj:["长交期产能预订与安全库存（L=16周）","60 家供应商 QCDSTF 分级 · 战略物料寻源","晶圆制造 → 封测 · 齐套与批次管理","洁净仓储 · 批次追溯与客户交付"],
+ makeMini:["晶圆","芯片","封装"],
+ bom:{top:["芯片成品","计划 60 片/天"],mid:[["晶圆 ×1","外购"],["封装基板 ×1","外购"],["光刻胶 ×0.2","关键物料"]],
+      low:[["硅片 ×1","战略物料"],["电子特气 ×3","关键物料"],["靶材 ×0.5","常规物料"],["封测材料 ×2","常规物料"]]},
+ steps:[
+  [["ABC-XYZ 分层","1,800 SKU 按近 52 周收入分 A609/B537/C654，A 类占收入 80%；季度 CV 分 XYZ，AZ 为 0，需求以稳定型为主。"],
+   ["预测回测选型","A 类 570 SKU 末 4 周留出回测：朴素 WAPE 68.41%，SMA-4 降至 55.67% 胜出，长交期下平滑模型更抗噪。"],
+   ["安全库存","SS = Z·σ·√L，Z=2.05（高服务水平）、L=16 周，A 类安全库存合计 76,123 片，交期越长库存占用越陡。"],
+   ["S&OP 与补货","4 周块需求中位 113,698 件、峰值/中位 1.15 倍；ROP 跌破自动生成补货建议，建议订货额为理论值。"]],
+  [["供应商分层","60 家 = 硅片/光刻材料/电子特气/靶材/封测材料/设备备件 6 品类 ×10，QCDSTF 六维加权、合规财务风险扣减。"],
+   ["分级结果","合格 39 / 观察 21，无优选——战略物料供应商整体议价弱，成本维度均值仅 66.8 为最弱项。"],
+   ["比价测算","模拟采购额 $203.8M，观察层占 33.5% 暴露最高；切到品类内最优合格报价可省 7.0%（$14.26M）。"],
+   ["风险预警","21 条预警：交付短板 10、观察层高金额暴露 6、合规/财务 3、报价异常 2，优先给观察层找备选源。"]],
+  [["BOM 展开","芯片成品按 BOM 分解到晶圆、封装基板、光刻胶，再下钻硅片、特气、靶材，计入损耗率算净需求。"],
+   ["MRP 倒排","净需求按 16 周交期倒排下单时点，齐套检查防晶圆到位但基板缺货的停线。"],
+   ["产能负荷","晶圆制造是瓶颈工序，工单工时对产能，超负荷提前锁产能或外协封测。"],
+   ["批次管理","每批晶圆全程批次号追溯，良率异常可定位到材料批次与供应商。"]],
+  [["ABC 库位","1,800 SKU 按出货量分区，A 近区 380 个 SKU 承接 65.5% 出货量，洁净等级分区存放。"],
+   ["拣货行程","期望单次拣货行程 32.01 → 17.16，降 46.4%（随机库位基线对比，仿真）。"],
+   ["波次仿真","3,000 波 × 20 行蛇形路径，单波距离 370.3 → 265.4，降 28.3%。"],
+   ["周转","A 类周转率中位 7.2 次/年，长交期备货拉低周转，是服务水平与库存的典型权衡。"]]],
+ tools:[["ABC-XYZ","SMA-4 回测 WAPE","SS=Z·σ·√L","S&OP","自动补货 ROP"],
+        ["QCDSTF 分级","Kraljic 定位","TCO 比价","风险预警"],
+        ["BOM / MRP","齐套检查","产能负荷","批次追溯"],
+        ["ABC 库位","波次拣货仿真","洁净分区","批次追溯"]],
+ src:"数据全部模拟（无公开真实半导体计划/库存/供应商交易数据），参数按公开行业量级校准：交期 16 周（行业 12–26 周）、高单价、Z=2.05。"}
+};
+var ORDER=["semi"];
+var cur="semi",D=IND[cur];
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+var LOCKED="semi",PREVIEW=false;
+document.body.classList.add("locked");
+
+/* ---------- jump to project section ---------- */
+function goSec(id){
+  $(id).scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+}
+document.querySelectorAll("[data-sec]").forEach(function(el){
+  el.addEventListener("click",function(){goSec(el.dataset.sec)});
+  el.addEventListener("keydown",function(e){
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();goSec(el.dataset.sec)}
+  });
+});
+
+/* ---------- mini visuals + charts ---------- */
+function line(pts,color,w,dash){return '<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" '+(dash?'stroke-dasharray="6 5"':'')+' stroke-linejoin="round" stroke-linecap="round"/>'}
+function drawMinis(){
+  var r=seeded(D.seed),h="",i;
+  var act=[],fc=[];
+  for(i=0;i<9;i++){var base=66-Math.sin(i/2.2)*14-i*3;act.push(base+(r()-.5)*22);fc.push(base+(r()-.5)*9)}
+  var px=function(i){return 14+i*24};
+  h+=line(act.map(function(v,i){return px(i)+","+v.toFixed(0)}).join(" "),"#94a3b8",2.5,1);
+  h+=line(fc.map(function(v,i){return px(i)+","+v.toFixed(0)}).join(" "),D.ac,3,0);
+  h+='<text x="12" y="18" font-size="11" fill="#64748a">实际</text><text x="52" y="18" font-size="11" fill="'+D.ac+'" font-weight="bold">— 预测 WAPE '+D.wape1+'%</text>';
+  $("miniPlan").innerHTML=h;
+  var grades=[];["优选","合格","观察"].forEach(function(g){for(i=0;i<D.grade[g];i++)grades.push(g)});
+  var gc={"优选":"#15803d","合格":"#94a3b8","观察":"#dc2626"};
+  r=seeded(D.seed+1);h="";
+  grades.forEach(function(g){var x=14+r()*192,y=12+r()*94;
+    h+='<circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="'+(2.5+r()*3).toFixed(1)+'" fill="'+gc[g]+'" opacity=".8"/>';});
+  h+='<text x="10" y="112" font-size="10.5" fill="#15803d">●优选'+D.grade["优选"]+'</text>'+
+     '<text x="62" y="112" font-size="10.5" fill="#64748a">●合格'+D.grade["合格"]+'</text>'+
+     '<text x="118" y="112" font-size="10.5" fill="#dc2626">●观察'+D.grade["观察"]+'</text>';
+  $("miniSup").innerHTML=h;
+  var m=D.makeMini;
+  h='<rect x="14" y="78" width="192" height="10" rx="5" fill="#cbd5e1"/>';
+  [34,66,98,130,162,192].forEach(function(x){h+='<circle cx="'+x+'" cy="83" r="3.5" fill="#94a3b8"/>'});
+  h+='<rect x="24" y="50" width="30" height="28" rx="4" fill="#1e293b"/><rect x="33" y="59" width="12" height="10" fill="'+D.ac+'"/>';
+  h+='<rect x="90" y="42" width="42" height="36" rx="5" fill="'+D.ac+'"/><rect x="98" y="50" width="26" height="14" rx="2" fill="#ffffff" opacity=".85"/>';
+  h+='<rect x="160" y="48" width="36" height="30" rx="3" fill="#d97706"/><path d="M160 59h36M178 48v30" stroke="#92400e" stroke-width="2.5"/>';
+  h+='<path d="M58 64h26M136 60h18" stroke="'+D.ac+'" stroke-width="3"/>';
+  h+='<text x="24" y="30" font-size="11" fill="#64748a">'+m[0]+'</text><text x="98" y="30" font-size="11" fill="#64748a">'+m[1]+'</text><text x="158" y="30" font-size="11" fill="#64748a">'+m[2]+'</text>';
+  $("miniMake").innerHTML=h;
+  r=seeded(D.seed+2);h="";
+  for(var gx=0;gx<8;gx++)for(var gy=0;gy<4;gy++){
+    var heat=Math.max(0,1-(gx+gy)/9)*(0.55+r()*0.45);
+    h+='<rect x="'+(12+gx*25)+'" y="'+(8+gy*24)+'" width="20" height="19" rx="3" fill="rgba(13,148,136,'+(0.12+heat*0.85).toFixed(2)+')"/>';}
+  h+='<path d="M8 108 L40 98 L66 105 L92 84 L120 90" fill="none" stroke="#0d9488" stroke-width="3" stroke-linecap="round"/>';
+  h+='<text x="140" y="110" font-size="11" fill="#64748a">行程 −'+D.pick+'%</text>';
+  $("miniWh").innerHTML=h;
+}
+function drawCharts(){
+  var r=seeded(D.seed+3),act=[],fc=[],i,x,y,h="";
+  for(i=0;i<12;i++){var base=120+Math.sin(i/2.1)*26+i*4;act.push(base+(r()-.5)*40);fc.push(base+(r()-.5)*16);}
+  var px=function(i){return 46+i*45},py=function(v){return 262-(v-70)*1.55};
+  h='<path d="M46 '+py(96)+' L541 '+py(150)+' L541 '+py(118)+' L46 '+py(66)+' Z" fill="rgba(37,99,235,.10)"/>';
+  for(i=0;i<5;i++){y=42+i*55;h+='<line x1="46" y1="'+y+'" x2="541" y2="'+y+'" stroke="rgba(100,116,139,.25)"/>';}
+  h+=line(act.map(function(v,i){return px(i)+","+py(v).toFixed(0)}).join(" "),"#94a3b8",3,1);
+  h+=line(fc.map(function(v,i){return px(i)+","+py(v).toFixed(0)}).join(" "),D.ac,3.5,0);
+  fc.forEach(function(v,i){h+='<circle cx="'+px(i)+'" cy="'+py(v).toFixed(0)+'" r="4" fill="'+D.ac+'"/>'});
+  for(i=0;i<12;i+=2)h+='<text x="'+(px(i)-8)+'" y="288" font-size="12" fill="#64748a">W'+(i+1)+'</text>';
+  h+='<text x="46" y="24" font-size="13" fill="'+D.ac+'" font-weight="bold">— 预测（'+D.model+'）</text><text x="220" y="24" font-size="13" fill="#94a3b8">- - 实际</text>';
+  h+='<text x="400" y="24" font-size="13" font-weight="bold" fill="#16202b">WAPE '+D.wape0+'% → '+D.wape1+'%</text>';
+  $("chPlan").innerHTML=h;
+
+  var grades=[];["优选","合格","观察"].forEach(function(g){for(i=0;i<D.grade[g];i++)grades.push(g)});
+  var gc={"优选":"#15803d","合格":"#94a3b8","观察":"#dc2626"};
+  var r2=seeded(D.seed+4);
+  h='<rect x="280" y="20" width="250" height="120" fill="rgba(217,119,6,.10)"/>';
+  h+='<line x1="280" y1="20" x2="280" y2="262" stroke="rgba(100,116,139,.4)"/><line x1="50" y1="140" x2="530" y2="140" stroke="rgba(100,116,139,.4)"/>';
+  h+='<rect x="50" y="20" width="480" height="242" fill="none" stroke="rgba(100,116,139,.35)"/>';
+  grades.forEach(function(g){x=62+r2()*456;y=32+r2()*218;
+    h+='<circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="'+(4+r2()*5).toFixed(1)+'" fill="'+gc[g]+'" opacity=".85"/>';});
+  h+='<text x="452" y="42" font-size="14" fill="#d97706" font-weight="bold">战略型</text>';
+  h+='<text x="66" y="42" font-size="13" fill="#64748a">瓶颈型</text><text x="452" y="252" font-size="13" fill="#64748a">杠杆型</text><text x="66" y="252" font-size="13" fill="#64748a">常规型</text>';
+  h+='<text x="50" y="290" font-size="12.5" fill="#15803d">● 优选 '+D.grade["优选"]+'</text><text x="130" y="290" font-size="12.5" fill="#64748a">● 合格 '+D.grade["合格"]+'</text><text x="210" y="290" font-size="12.5" fill="#dc2626">● 观察 '+D.grade["观察"]+'</text>';
+  h+='<text x="420" y="290" font-size="12" fill="#64748a">供应风险 →</text>';
+  $("chBuy").innerHTML=h;
+
+  function box(x,y,w2,t,sub,c){return '<rect x="'+x+'" y="'+y+'" width="'+w2+'" height="52" rx="9" fill="'+c+'"/><text x="'+(x+w2/2)+'" y="'+(y+24)+'" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">'+t+'</text><text x="'+(x+w2/2)+'" y="'+(y+43)+'" text-anchor="middle" font-size="11.5" fill="rgba(255,255,255,.85)">'+sub+'</text>'}
+  function link(x1,y1,x2,y2){return '<path d="M'+x1+' '+y1+' C '+x1+' '+(y1+26)+', '+x2+' '+(y2-26)+', '+x2+' '+y2+'" fill="none" stroke="'+D.ac+'" stroke-opacity=".55" stroke-width="2.5"/>'}
+  var B=D.bom;
+  h=link(280,66,110,118)+link(280,66,280,118)+link(280,66,450,118);
+  h+=link(110,170,70,222)+link(110,170,202,222)+link(450,170,358,222)+link(450,170,490,222);
+  h+=box(195,14,170,B.top[0],B.top[1],D.ac);
+  h+=box(35,118,150,B.mid[0][0],B.mid[0][1],"#8b5cf6")+box(205,118,150,B.mid[1][0],B.mid[1][1],"#8b5cf6")+box(375,118,150,B.mid[2][0],B.mid[2][1],"#8b5cf6");
+  h+=box(8,222,124,B.low[0][0],B.low[0][1],"#1e293b")+box(140,222,124,B.low[1][0],B.low[1][1],"#475569");
+  h+=box(296,222,124,B.low[2][0],B.low[2][1],"#475569")+box(428,222,124,B.low[3][0],B.low[3][1],"#475569");
+  $("chMake").innerHTML=h;
+
+  var r3=seeded(D.seed+5);h="";
+  for(var gx=0;gx<10;gx++)for(var gy=0;gy<5;gy++){
+    var heat=Math.max(0,1-(gx*0.75+gy)/8.5)*(0.5+r3()*0.5);
+    h+='<rect x="'+(46+gx*50)+'" y="'+(18+gy*44)+'" width="42" height="37" rx="5" fill="rgba(13,148,136,'+(0.10+heat*0.88).toFixed(2)+')"/>';
+    if(heat>0.55)h+='<text x="'+(67+gx*50)+'" y="'+(42+gy*44)+'" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">A</text>';}
+  h+='<path d="M30 268 L96 240 L150 252 L205 205 L262 216 L318 168" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+  h+='<circle cx="30" cy="268" r="7" fill="#15803d"/><text x="44" y="290" font-size="12.5" fill="#64748a">拣货口</text>';
+  h+='<text x="330" y="164" font-size="12.5" fill="#15803d" font-weight="bold">优化后路径 −'+D.pick+'%</text>';
+  $("chShip").innerHTML=h;
+}
+
+/* ---------- apply industry: static project data ---------- */
+function drows(rows){
+  return rows.map(function(r){
+    return '<div class="drow"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>'}).join("");
+}
+function applyIndustry(key){
+  cur=key;D=IND[key];
+  document.querySelectorAll(".ind").forEach(function(b){
+    b.classList.toggle("on",b.dataset.ind===key);
+    b.setAttribute("aria-selected",b.dataset.ind===key?"true":"false");
+  });
+  $("liveInd").textContent=D.name+" · "+D.badge;
+  $("introChain").innerHTML=D.name+"链路：<span>"+D.chain+"</span>";
+  $("introParams").innerHTML=
+    "<span>SKU <b>"+fmt(D.sku)+"</b></span><span>A类 <b>"+fmt(D.a)+"</b></span>"+
+    "<span>交期 <b>"+D.leadW+" 周</b></span><span>服务水平 Z=<b>"+D.z+"</b></span>"+
+    "<span>供应商 <b>60 家</b></span><span>零需求周 <b>"+D.zero+"</b></span>";
+  for(var i=0;i<4;i++){$("proj"+i).textContent=D.proj[i];$("pdesc"+i).textContent=D.proj[i];}
+  var swc=["#2563eb","#f59e0b","#1e293b",D.ac,"#d97706"];
+  $("legend").innerHTML=D.flow.map(function(f,i){
+    return '<span><i class="sw" style="background:'+swc[i]+(i===0?';border-radius:50%':'')+'"></i>'+f+'</span>'}).join("");
+
+  /* KPI: project results */
+  $("kWape").innerHTML=D.wape1+"<small>%</small>";
+  $("kWapeSub").textContent="朴素 "+D.wape0+"% → "+D.model+"，A类回测";
+  $("kSs").textContent=D.ss;
+  $("kSsSub").textContent="件 · Z="+D.z+"，L="+D.leadW+" 周，理论值";
+  $("kSaving").innerHTML="−"+D.save+"<small>%</small>";
+  $("kSavingSub").textContent="切最优合格报价省 "+D.saveAmt;
+  $("kAlert").innerHTML=D.alerts+"<small> 条</small>";
+  $("kAlertSub").textContent="观察层 "+D.grade["观察"]+" 家 · 占采购额 "+D.obsShare+"%";
+  $("kPick").innerHTML="−"+D.pick+"<small>%</small>";
+  $("kPickSub").textContent="行程 "+D.pick0+" → "+D.pick1+" · 波次 −"+D.wave+"%";
+  $("kAzone").innerHTML=D.aShare+"<small>%</small>";
+  $("kAzoneSub").textContent="A近区 "+D.aZone+" 个 SKU · A类周转 "+D.turn+" 次/年";
+
+  /* station gauges + status */
+  var obs=D.grade["观察"];
+  var gauges=[
+    ["A类 SKU 占比",pct(D.a,D.sku),D.a/D.sku*100,
+     "预测 WAPE <b>"+D.wape0+"% → "+D.wape1+"%</b> · "+D.model],
+    ["观察层供应商占比",pct(obs,60),obs/60*100,
+     "比价可省 <b>−"+D.save+"%</b> · 风险预警 <b>"+D.alerts+" 条</b>"],
+    ["采购交期 L",D.leadW+" 周",Math.min(100,D.leadW/16*100),
+     "BOM 三层展开 · MRP 倒排 · 齐套检查"],
+    ["A近区承接出货",D.aShare+"%",D.aShare,
+     "拣货行程 <b>−"+D.pick+"%</b> · A类周转 <b>"+D.turn+" 次/年</b>"]
+  ];
+  gauges.forEach(function(g,i){
+    $("mLab"+i).textContent=g[0];
+    $("mNum"+i).textContent=g[1];
+    $("mBar"+i).style.width=g[2]+"%";
+    $("st"+i).innerHTML=g[3];
+  });
+
+  /* full project sections */
+  var caps=[
+   D.sku.toLocaleString()+" SKU · ABC A"+fmt(D.a)+"/B"+fmt(D.b)+"/C"+fmt(D.c)+"（A类占收入80%）。12 周需求实际 vs 预测，阴影为安全库存覆盖区间。",
+   "60 家供应商（"+D.cats.join(" / ")+"）Kraljic 定位，颜色为 QCDSTF 分级：优选 "+D.grade["优选"]+" / 合格 "+D.grade["合格"]+" / 观察 "+D.grade["观察"]+"。",
+   "BOM 三层展开："+D.bom.top[0]+" → "+D.bom.mid.map(function(m){return m[0]}).join(" / ")+" → 下层物料，MRP 按用量与损耗率算净需求。",
+   "仓库库位热力：A 近区 "+D.aZone+" 个 SKU 承接 "+D.aShare+"% 出货量。优化后高频物料靠拣货口，拣货路径（绿线）大幅缩短。"];
+  var res=[D.wape1+"%","−"+D.save+"%",D.leadW+"周","−"+D.pick+"%"];
+  var resWhat=[
+   "最优模型 "+D.model+" 的销量加权 WAPE（朴素 "+D.wape0+"%）；A 类安全库存合计 "+D.ss+" 件（Z="+D.z+"，L="+D.leadW+" 周，理论值）。",
+   "模拟采购额 "+D.spend+"，观察层占 "+D.obsShare+"%；切到品类内最优合格报价可省 "+D.saveAmt+"。",
+   "生产为衔接环节：计划下达的量、采购到货的料，在这里按 BOM 展开、MRP 倒排、齐套后上线，补齐计划与物流之间的制造段。",
+   "库位优化后拣货行程 "+D.pick0+" → "+D.pick1+"；波次拣货距离降 "+D.wave+"%，A 类周转中位 "+D.turn+" 次/年。"];
+  var wapeRel=((D.wape0-D.wape1)/D.wape0*100).toFixed(1);
+  var data=[
+   [["SKU 总数",fmt(D.sku)],["ABC 分层","A "+fmt(D.a)+" / B "+fmt(D.b)+" / C "+fmt(D.c)],
+    ["A类 SKU 占比",pct(D.a,D.sku)+"（占收入 80%）"],["零需求周",D.zero],
+    ["最优预测模型",D.model],["WAPE 朴素 → 最优",D.wape0+"% → "+D.wape1+"%"],
+    ["WAPE 相对改善","−"+wapeRel+"%"],["A类安全库存合计",D.ss+" 件"],
+    ["服务水平 Z / 交期 L","Z="+D.z+" / L="+D.leadW+" 周"]],
+   [["供应商总数","60 家"],["品类构成","6 品类 × 10 家"],
+    ["品类",D.cats.join(" / ")],
+    ["分级 优选 / 合格 / 观察",D.grade["优选"]+" / "+D.grade["合格"]+" / "+obs],
+    ["观察层占比",pct(obs,60)],["模拟采购额",D.spend],
+    ["观察层金额占比",D.obsShare+"%"],["比价可省","−"+D.save+"%（"+D.saveAmt+"）"],
+    ["风险预警",D.alerts+" 条"]],
+   [["顶层成品",D.bom.top[0]+"（"+D.bom.top[1]+"）"],
+    ["中层物料",D.bom.mid.map(function(m){return m[0]}).join(" / ")],
+    ["下层物料",D.bom.low.map(function(m){return m[0]}).join(" / ")],
+    ["采购交期 L",D.leadW+" 周"],["展开层级","BOM 三层"],
+    ["衔接方法",D.tools[2].join(" / ")]],
+   [["SKU 总数",fmt(D.sku)],["A近区 SKU",D.aZone+" 个（占 "+pct(D.aZone,D.sku)+"）"],
+    ["A近区承接出货",D.aShare+"%"],["拣货行程 优化前 → 后",D.pick0+" → "+D.pick1],
+    ["拣货行程降幅","−"+D.pick+"%"],["波次拣货距离降幅","−"+D.wave+"%"],
+    ["A类周转中位",D.turn+" 次/年"],["零需求周",D.zero],
+    ["交期 L",D.leadW+" 周"]]
+  ];
+  for(i=0;i<4;i++){
+    $("cap"+i).textContent=caps[i];
+    $("res"+i).textContent=res[i];
+    $("resWhat"+i).textContent=resWhat[i];
+    $("steps"+i).innerHTML=D.steps[i].map(function(s,j){
+      return '<div class="step"><span class="no">'+(j+1)+'</span><div><b>'+s[0]+'</b><p>'+s[1]+'</p></div></div>'}).join("");
+    $("tools"+i).innerHTML=D.tools[i].map(function(t){return "<span>"+t+"</span>"}).join("");
+    $("data"+i).innerHTML=drows(data[i]);
+  }
+  document.title="供应链全流程 · "+D.name+" · 三个项目";
+  if(LOCKED){
+    $("foot").textContent="三个项目串成一条链：计划决定备多少、采购决定从哪买、生产把物料变成品、物流把成品送到客户；方法为 ABC-XYZ / 预测回测 WAPE / 安全库存 / QCDSTF 分级 / ABC 库位+波次拣货，参数与数据按"+D.name+"校准。"+D.src+"上方物料流动为效果演示，页面数字为项目跑批与校准结果。";
+  }else{
+    $("foot").textContent="三个项目串成一条链：计划决定备多少、采购决定从哪买、生产把物料变成品、物流把成品送到客户；全链路共用同一套方法（ABC-XYZ / 预测回测 WAPE / 安全库存 / QCDSTF 分级 / ABC 库位+波次拣货），参数与数据按行业切换。"+D.name+"版："+D.src+"上方物料流动为效果演示，页面数字为该行业版项目跑批与校准结果。";
+  }
+  drawMinis();drawCharts();
+}
+
+/* ---------- material flow animation (visual effect only) ---------- */
+var stage=$("stage"),cv=$("fx"),ctx=cv.getContext("2d"),spawnAcc=0,lastT=performance.now();
+var tokens=[];
+for(var tk=0;tk<8;tk++)tokens.push({d:tk*150,seg:-1});
+function centers(){
+  var sr=stage.getBoundingClientRect(),pts=[];
+  document.querySelectorAll(".station").forEach(function(el){
+    var r=el.getBoundingClientRect();
+    pts.push({x:r.left-sr.left+r.width/2,y:r.top-sr.top+150,el:el});
+  });
+  return pts;
+}
+function sizeCanvas(){
+  var r=stage.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=r.width*dpr;cv.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize",sizeCanvas);
+function pathPoints(){
+  var c=centers(),vertical=window.innerWidth<=900,pts=[];
+  if(vertical){pts.push({x:34,y:6});c.forEach(function(p){pts.push({x:34,y:p.y,el:p.el})});pts.push({x:34,y:stage.clientHeight-44});}
+  else{pts.push({x:8,y:c[0].y});c.forEach(function(p){pts.push(p)});pts.push({x:stage.clientWidth-8,y:c[3].y});}
+  return{pts:pts,centers:c};
+}
+function segLen(a,b){return Math.hypot(b.x-a.x,b.y-a.y)}
+function posAt(pts,d){
+  for(var i=0;i<pts.length-1;i++){
+    var L=segLen(pts[i],pts[i+1]);
+    if(d<=L){var t=L?d/L:0;return{x:pts[i].x+(pts[i+1].x-pts[i].x)*t,y:pts[i].y+(pts[i+1].y-pts[i].y)*t,seg:i}}
+    d-=L;
+  }
+  var last=pts[pts.length-1];return{x:last.x,y:last.y,seg:pts.length-2};
+}
+function drawToken(x,y,seg,t){
+  ctx.save();ctx.translate(x,y+Math.sin(t*6+x*0.02)*2);
+  ctx.shadowColor="rgba(0,0,0,.25)";ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+  if(seg===0){
+    ctx.fillStyle="#2563eb";ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("需",0,0.5);
+  }else if(seg===1){
+    ctx.fillStyle="#fff7ed";ctx.strokeStyle="#d97706";ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(-11,-14,22,28,3);ctx.fill();ctx.stroke();
+    ctx.shadowBlur=0;ctx.strokeStyle="#f59e0b";ctx.lineWidth=2;
+    [-6,0,6].forEach(function(dy){ctx.beginPath();ctx.moveTo(-6,dy);ctx.lineTo(6,dy);ctx.stroke()});
+  }else if(seg===2){
+    ctx.fillStyle="#1e293b";ctx.beginPath();ctx.roundRect(-13,-13,26,26,4);ctx.fill();
+    ctx.shadowBlur=0;ctx.fillStyle=D.ac;ctx.fillRect(-6,-6,12,12);
+    ctx.strokeStyle="#94a3b8";ctx.lineWidth=2;
+    [-8,0,8].forEach(function(d){
+      ctx.beginPath();ctx.moveTo(d,-13);ctx.lineTo(d,-18);ctx.moveTo(d,13);ctx.lineTo(d,18);
+      ctx.moveTo(-13,d);ctx.lineTo(-18,d);ctx.moveTo(13,d);ctx.lineTo(18,d);ctx.stroke();});
+  }else if(seg===3){
+    ctx.fillStyle=D.ac;ctx.beginPath();ctx.roundRect(-16,-12,32,24,5);ctx.fill();
+    ctx.shadowBlur=0;ctx.fillStyle="#ffffff";ctx.globalAlpha=.88;
+    ctx.beginPath();ctx.roundRect(-11,-7,22,11,2);ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(0,8,2.4,0,7);ctx.fill();
+  }else{
+    ctx.fillStyle="#d97706";ctx.beginPath();ctx.roundRect(-16,-13,32,26,3);ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle="#92400e";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(-16,-3);ctx.lineTo(16,-3);ctx.moveTo(0,-13);ctx.lineTo(0,13);ctx.stroke();
+  }
+  ctx.restore();
+}
+function frame(now){
+  var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  if(!reduced){
+    spawnAcc+=dt;
+    if(spawnAcc>0.85){spawnAcc=0;tokens.push({d:0,seg:-1})}
+  }
+  var pp=pathPoints(),pts=pp.pts,total=0,i;
+  for(i=0;i<pts.length-1;i++)total+=segLen(pts[i],pts[i+1]);
+  ctx.clearRect(0,0,stage.clientWidth,stage.clientHeight);
+  ctx.save();
+  ctx.strokeStyle="rgba(100,116,139,.55)";ctx.lineWidth=10;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();pts.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=2.5;ctx.setLineDash([10,12]);
+  ctx.lineDashOffset=reduced?0:-now/28;
+  ctx.beginPath();pts.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke();
+  ctx.restore();
+  var speedPx=total/13;
+  tokens=tokens.filter(function(tk){
+    if(!reduced){
+      var p0=posAt(pts,tk.d),slow=1;
+      pp.centers.forEach(function(c){if(Math.hypot(p0.x-c.x,p0.y-c.y)<70)slow=0.45});
+      tk.d+=speedPx*slow*dt;
+    }
+    if(tk.d>total)return false;
+    var p=posAt(pts,tk.d);
+    if(!reduced&&p.seg!==tk.seg&&p.seg>=1&&p.seg<=4){
+      var el=pp.centers[p.seg-1].el;
+      el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse");
+    }
+    tk.seg=p.seg;
+    drawToken(p.x,p.y,p.seg,reduced?0:now/1000);
+    return true;
+  });
+  requestAnimationFrame(frame);
+}
+sizeCanvas();
+applyIndustry("semi");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
